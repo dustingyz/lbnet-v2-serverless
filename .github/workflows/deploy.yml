@@ -1,0 +1,39 @@
+name: Deploy to AWS Lambda
+
+on:
+  push:
+    branches: [ "main" ]
+  # pull_request:
+  #   branches: [ "main" ]
+
+permissions:
+  id-token: write  # for OIDC?
+  contents: read
+
+# env:
+#   CARGO_TERM_COLOR: always
+
+jobs:
+  build:
+
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Setup Rust
+      uses: dtolnay/rust-toolchain@stable
+
+    - name: Setep cargo lambda
+      run: pip install cargo-lambda
+
+    - name: Build
+      run: cargo lambda build --release --arm64 --output-format zip
+
+    - uses: aws-actions/configure-aws-credentials@v6
+      with:
+        role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+        aws-region: ap-northeast-1
+
+    - name: Deploy
+      run: aws lambda update-function-code --function-name limbre-v2-lmd --zip-file fileb://target/lambda/lbnet-v2-serverless/bootstrap.zip
